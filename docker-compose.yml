@@ -1,0 +1,73 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: tomatolive
+      MYSQL_USER: tomato
+      MYSQL_PASSWORD: ${DATABASE_PASS:?Set DATABASE_PASS in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    # Exposed ONLY inside the Docker network (no public host port 3306)
+    expose:
+      - "3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Exposed ONLY inside the Docker network (no public host port 6379)
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  tomato-live:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=mysql
+      - ENV=${ENV:-production}
+      - PORT=8080
+      - FORWARD_HEADERS_STRATEGY=${FORWARD_HEADERS_STRATEGY:-none}
+      - DATABASE_URL=jdbc:mysql://mysql:3306/tomatolive?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - DATABASE_USER=tomato
+      - DATABASE_PASS=${DATABASE_PASS:?Set DATABASE_PASS in .env}
+      - REDIS_ENABLED=true
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET:?Set a strong 32+ char JWT_SECRET in .env}
+      - PAYMENT_WEBHOOK_SECRET=${PAYMENT_WEBHOOK_SECRET:?Set PAYMENT_WEBHOOK_SECRET in .env}
+      - AUTO_ACCEPT_ON_PAYMENT=${AUTO_ACCEPT_ON_PAYMENT:-false}
+      - ENABLE_EVAL_HOOKS=${ENABLE_EVAL_HOOKS:-false}
+      - RIDER_OFFLINE_SECONDS=60
+      - OFFER_TIMEOUT_SECONDS=30
+      - ENABLE_BATCHING=true
+      - ENABLE_SURGE=true
+      - RATE_LIMIT_ENABLED=true
+      - RATE_LIMIT_PER_MINUTE=600
+      - ALLOW_SSE_QUERY_TOKEN=${ALLOW_SSE_QUERY_TOKEN:-false}
+      - BATCH_MAX_DETOUR_KM=2.5
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+
+volumes:
+  mysql_data:
+  redis_data:

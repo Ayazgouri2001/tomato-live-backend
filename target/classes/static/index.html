@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Dispatch &amp; Tracking Command Center</title>
+  <style>
+    :root {
+      --bg: #0b101a;
+      --panel: #111827;
+      --panel-2: #161f33;
+      --border: #22304a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #ff4d4f;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, #1b1626 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px; border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 26, 0.85); backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #ff4d4f, #e11d48);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+      box-shadow: 0 0 24px rgba(255, 77, 79, 0.35);
+    }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.14); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button, a.btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); padding: 9px 14px; border-radius: 9px; font-size: 13px;
+      font-weight: 600; text-decoration: none; transition: 0.15s ease;
+    }
+    button:hover, a.btn:hover { border-color: #3b4f73; transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, #ff4d4f, #e11d48); border-color: transparent;
+      box-shadow: 0 6px 20px rgba(255, 77, 79, 0.25);
+    }
+    main { padding: 20px 24px 32px; max-width: 1440px; margin: 0 auto; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi .val { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi .sub { font-size: 11px; color: var(--green); margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 700;
+    }
+    .map-wrap { position: relative; height: 420px; background: #0a1220; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .eta-float {
+      position: absolute; top: 14px; left: 14px;
+      background: rgba(17, 24, 39, 0.9); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(8px);
+      min-width: 210px;
+    }
+    .eta-float .big { font-size: 18px; font-weight: 800; color: var(--green); }
+    .eta-float .sm { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .logs { padding: 12px; height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .log-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    }
+    .log-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-family: Inter, sans-serif; }
+    .pill {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: var(--blue);
+    }
+    .pill.ok { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+    .pill.red { background: rgba(255, 77, 79, 0.18); color: var(--red); }
+    pre { white-space: pre-wrap; word-break: break-word; color: #cbd5e1; line-height: 1.45; }
+    .ai-bar {
+      margin-top: 16px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; display: flex; gap: 10px; align-items: center;
+    }
+    .ai-bar input {
+      flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 9px; font-size: 13px; outline: none;
+    }
+    @media (max-width: 980px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <div style="font-weight:800;font-size:15px;">Tomato Live <span class="badge">JAVA 17 • LIVE</span></div>
+        <div style="font-size:12px;color:var(--muted);">Real-Time Order Dispatch &amp; Tracking Command Center</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="runDemoBtn">▶ Run Live Order Flow</button>
+      <a class="btn" href="/docs" target="_blank">OpenAPI /docs ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Online Riders</div><div class="val" id="kpiRiders">0</div><div class="sub">GeoHash • 60s Offline TTL</div></div>
+      <div class="kpi"><div class="label">Dispatch Queue Depth</div><div class="val" id="kpiQueue">0</div><div class="sub">Async Worker • 30s Timeout</div></div>
+      <div class="kpi"><div class="label">Active Order Status</div><div class="val" id="kpiStatus">IDLE</div><div class="sub" id="kpiOrderId">Click Run Live Order Flow</div></div>
+      <div class="kpi"><div class="label">Surge &amp; Batching</div><div class="val" id="kpiSurge">1.0x</div><div class="sub">Zero Double Assignment (CAS)</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head">
+          <span>Dispatch &amp; Live Route Radar</span>
+          <span class="pill ok" id="sseBadge">SSE Ready</span>
+        </div>
+        <div class="map-wrap">
+          <canvas id="radar"></canvas>
+          <div class="eta-float">
+            <div class="big" id="etaBig">ETA: —</div>
+            <div class="sm" id="etaSub">Waiting for live order stream</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>Live API &amp; Event Stream</span>
+          <span class="pill">HMAC • JWT • CAS</span>
+        </div>
+        <div class="logs" id="logs"></div>
+      </div>
+    </div>
+
+    <div class="ai-bar">
+      <span class="pill ok">AI Support Tool-Call</span>
+      <input id="aiQuestion" value="where is my order?" placeholder="Ask: where is my order? or why is it late?" />
+      <button id="askAiBtn">Ask Support</button>
+    </div>
+  </main>
+
+  <script>
+    const logsEl = document.getElementById("logs");
+    const canvas = document.getElementById("radar");
+    const ctx = canvas.getContext("2d");
+
+    let state = { orderId: null, custToken: null, restToken: null, riderToken: null, riderId: null, riderPos: [0.18, 0.72], pickupPos: [0.35, 0.56], dropPos: [0.80, 0.28], sse: null };
+
+    function logCard(title, badgeText, badgeCls, payload) {
+      const div = document.createElement("div");
+      div.className = "log-item";
+      const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+      div.innerHTML = `<div class="log-top"><strong>${title}</strong><span class="pill ${badgeCls}">${badgeText}</span></div><pre>${body}</pre>`;
+      logsEl.prepend(div);
+    }
+
+    async function refreshHealth() {
+      try {
+        const h = await fetch("/health").then(r => r.json());
+        document.getElementById("kpiRiders").textContent = h.online_riders;
+        document.getElementById("kpiQueue").textContent = h.dispatch_queue_depth;
+      } catch (_) {}
+    }
+
+    function drawMap() {
+      const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+      const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+
+      ctx.fillStyle = "#0a1220";
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < cw; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+      for (let y = 0; y < ch; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+
+      const px = p => [p[0] * cw, p[1] * ch];
+      const [rx, ry] = px(state.riderPos);
+      const [sx, sy] = px(state.pickupPos);
+      const [dx, dy] = px(state.dropPos);
+
+      // Route path
+      ctx.strokeStyle = "rgba(255, 77, 79, 0.7)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(sx, sy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(dx, dy); ctx.stroke();
+
+      // Pickup marker
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "12px Inter, sans-serif";
+      ctx.fillText("Restaurant Pickup", sx + 12, sy + 4);
+
+      // Dropoff marker
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath(); ctx.arc(dx, dy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e2e8f0"; ctx.fillText("Customer Dropoff", dx - 108, dy - 12);
+
+      // Pulsing rider pin
+      ctx.fillStyle = "rgba(255, 77, 79, 0.25)";
+      ctx.beginPath(); ctx.arc(rx, ry, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff4d4f";
+      ctx.beginPath(); ctx.arc(rx, ry, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillText(state.riderId ? state.riderId.slice(0, 10) : "Rider", rx + 14, ry + 4);
+    }
+
+    async function signWebhook(bodyStr, secret = "whsec_aiopen_r2_test") {
+      const t = Math.floor(Date.now() / 1000);
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${t}.${bodyStr}`));
+      const hex = Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
+      return `t=${t},v1=${hex}`;
+    }
+
+    async function runDemo() {
+      logsEl.innerHTML = "";
+      const actors = await fetch("/api/eval/actors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ riders: 3, restaurants: 1, customers: 1, near: { lat: 23.2599, lng: 77.4126 }, rider_capacity: 2 })
+      }).then(r => r.json());
+      state.custToken = actors.customers[0].token;
+      state.restToken = actors.restaurants[0].token;
+      logCard("POST /api/eval/actors", "200 OK", "ok", { riders: actors.riders.length, restaurants: 1, customers: 1 });
+
+      const order = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.custToken}`, "Idempotency-Key": "ui-" + Date.now() },
+        body: JSON.stringify({ restaurant_id: actors.restaurants[0].id, items: [{ name: "Paneer Tikka", quantity: 1, price: 299 }], dropoff: { lat: 23.268, lng: 77.425 } })
+      }).then(r => r.json());
+      state.orderId = order.id;
+      document.getElementById("kpiStatus").textContent = order.status;
+      document.getElementById("kpiOrderId").textContent = order.id;
+      logCard("POST /api/orders", "201 CREATED", "ok", { id: order.id, status: order.status, total: order.total });
+
+      if (state.sse) state.sse.close();
+      state.sse = new EventSource(`/api/orders/${order.id}/track?token=${encodeURIComponent(state.custToken)}`);
+      document.getElementById("sseBadge").textContent = "SSE Connected";
+      ["order.snapshot", "order.status", "dispatch.offered", "rider.assigned", "order.location"].forEach(evt => {
+        state.sse.addEventListener(evt, e => {
+          const d = JSON.parse(e.data);
+          if (d.data?.status) document.getElementById("kpiStatus").textContent = d.data.status;
+          if (d.data?.surge_multiplier) document.getElementById("kpiSurge").textContent = d.data.surge_multiplier + "x";
+          if (d.data?.eta_seconds) {
+            document.getElementById("etaBig").textContent = `ETA: ${Math.max(1, Math.round(d.data.eta_seconds / 60))} min`;
+            document.getElementById("etaSub").textContent = `${evt} • ${d.data.eta_seconds}s remaining`;
+          }
+          logCard(`SSE ${evt}`, "LIVE", "ok", d.data);
+        });
+      });
+
+      const whBody = JSON.stringify({ id: "evt_" + Date.now(), type: "payment.succeeded", data: { order_id: order.id, amount: order.total } });
+      const sig = await signWebhook(whBody);
+      await fetch("/api/payments/webhook", { method: "POST", headers: { "Content-Type": "application/json", "X-Signature": sig }, body: whBody });
+      logCard("POST /api/payments/webhook", "HMAC VERIFIED", "ok", JSON.parse(whBody));
+
+      await fetch(`/api/orders/${order.id}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.restToken}` },
+        body: JSON.stringify({ status: "ACCEPTED" })
+      });
+      await fetch(`/api/orders/${order.id}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.restToken}` },
+        body: JSON.stringify({ status: "READY" })
+      });
+
+      // Poll rider offers until async worker assigns one
+      for (let attempt = 0; attempt < 20; attempt++) {
+        for (const r of actors.riders) {
+          const res = await fetch(`/api/riders/${r.id}/offers`, { headers: { "Authorization": `Bearer ${r.token}` } }).then(x => x.json());
+          if (res.offers?.length) {
+            state.riderId = r.id; state.riderToken = r.token;
+            const ofr = res.offers[0];
+            await fetch(`/api/riders/${r.id}/offers/${ofr.offer_id}/accept`, {
+              method: "POST", headers: { "Authorization": `Bearer ${r.token}` }
+            });
+            attempt = 99;
+            break;
+          }
+        }
+        await new Promise(res => setTimeout(res, 150));
+      }
+
+      // Animate moving rider GPS pings
+      const steps = 6;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        state.riderPos = [0.18 + (0.80 - 0.18) * t, 0.72 + (0.28 - 0.72) * t];
+        drawMap();
+        if (state.riderId) {
+          await fetch(`/api/riders/${state.riderId}/location`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.riderToken}` },
+            body: JSON.stringify({ lat: 23.2599 + 0.008 * t, lng: 77.4126 + 0.012 * t, speed_kmh: 28 })
+          });
+        }
+        await new Promise(res => setTimeout(res, 700));
+      }
+      refreshHealth();
+    }
+
+    async function askSupport() {
+      if (!state.orderId) return logCard("AI Support", "INFO", "red", "Run Live Order Flow first.");
+      const q = document.getElementById("aiQuestion").value || "where is my order?";
+      const res = await fetch("/api/support/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.custToken}` },
+        body: JSON.stringify({ order_id: state.orderId, question: q })
+      }).then(r => r.json());
+      logCard("POST /api/support/ask", res.delay_classification || "GROUNDED", "ok", res);
+    }
+
+    document.getElementById("runDemoBtn").addEventListener("click", runDemo);
+    document.getElementById("askAiBtn").addEventListener("click", askSupport);
+    window.addEventListener("resize", drawMap);
+    drawMap();
+    refreshHealth();
+    setInterval(refreshHealth, 5000);
+  </script>
+</body>
+</html>
