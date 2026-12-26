@@ -10,7 +10,7 @@ WORKDIR /app
 # PAYMENT_WEBHOOK_SECRET and JWT_SECRET must be injected at runtime (no hardcoded prod defaults)
 ENV PORT=8080 \
     ENABLE_EVAL_HOOKS=false
-COPY --from=build /app/target/tomato-live-3.0.0.jar app.jar
+COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=25s --retries=3 \
   CMD wget -qO- http://localhost:8080/health || exit 1
