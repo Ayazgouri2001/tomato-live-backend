@@ -41,3 +41,14 @@ java scripts/Simulator.java http://localhost:8080 100 200
 - **v23:** Fresh expiry timestamp after lock acquisition in `DispatchWorker.executeAcceptOfferTx()`, per-connection Redis Sorted Set SSE leases, `limit + 1` history pagination, batch rider/offer lookups, and `BigDecimal` + `@Digits` DTO validation.
 - **v22:** `V4__orders_total_decimal.sql`, canonical idempotency hash, single-tx snapshot+cursor, async SSE slot accounting, stale GPS ETA guard, and secret hygiene.
 - **v21:** Support/Ops RBAC, minimal `/health` liveness, strict payment state machine with SHA-256 `payload_hash` (`V3__v21_schema.sql`), separated `status_updated_at_epoch_ms` vs `location_updated_at_epoch_ms`, `DEAD_LETTER` dispatch backoff, and real HTTP 125-event SSE replay test.
+## Live Deployment & Test Logins
+- **Live Base URL:** `https://tomato-live-backend-production-6499cf0e.up.railway.app`
+- **Health Check:** `GET /health`
+- **Interactive API Docs:** `GET /docs`
+
+### Generating Test Actors & JWT Tokens (`/api/eval/actors`)
+When `ENABLE_EVAL_HOOKS=true`, evaluators can instantly provision test riders, restaurants, and customers with valid Bearer JWT tokens:
+```bash
+curl -X POST [https://tomato-live-backend-production-6499cf0e.up.railway.app/api/eval/actors](https://tomato-live-backend-production-6499cf0e.up.railway.app/api/eval/actors) \
+  -H "Content-Type: application/json" \
+  -d '{"riders": 2, "restaurants": 1, "customers": 1, "near": {"lat": 12.9716, "lng": 77.5946}, "rider_capacity": 2}'
